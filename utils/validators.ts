@@ -1,32 +1,21 @@
-// utils/validators.ts
-export interface SignupData {
-  fullname: string;
-  username: string;
-  email: string;
-  password: string;
-}
+import type { SignupInput } from "@/types/auth";
 
-// returns field-level errors
-export function validateSignupFields(data: SignupData) {
-  const errors: Partial<Record<keyof SignupData, string>> = {};
+export type SignupData = Pick<SignupInput, "fullname" | "username" | "email" | "password">;
+export type FieldErrors = Partial<Record<keyof SignupData, string>>;
 
-  if (!/^[A-Za-z\s]{2,}$/.test(data.fullname)) {
-    errors.fullname = "Full name must be at least 2 letters";
+export function validateSignupFields(data: SignupData): FieldErrors {
+  const errors: FieldErrors = {};
+  if (!data.fullname.trim() || Array.from(data.fullname.trim()).length > 50) {
+    errors.fullname = "Enter a name of up to 50 characters.";
   }
-
-  if (!/^[a-zA-Z0-9_]{3,20}$/.test(data.username)) {
-    errors.username =
-      "Username must be 3–20 chars, letters, numbers, or underscores";
+  if (!data.username.trim() || Array.from(data.username.trim()).length > 50) {
+    errors.username = "Enter a username of up to 50 characters.";
   }
-
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) {
-    errors.email = "Invalid email format";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email.trim())) {
+    errors.email = "Enter a valid email address.";
   }
-
-  if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/.test(data.password)) {
-    errors.password =
-      "Password must be 8+ chars with uppercase, lowercase, and number";
+  if (Array.from(data.password).length < 8) {
+    errors.password = "Use at least 8 characters.";
   }
-
   return errors;
 }
