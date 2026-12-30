@@ -5,6 +5,8 @@ import { tasksApi } from "@/lib/tasks";
 import { ApiError } from "@/lib/api";
 import type { Task, CreateTaskInput, UpdateTaskInput } from "@/types/taskType";
 
+export type SaveResult = { ok: true } | { ok: false; message: string };
+
 function message(error: unknown, fallback: string) {
   return error instanceof ApiError ? error.detail : fallback;
 }
@@ -46,26 +48,34 @@ export function useTasks() {
     setTasks(previous => previous.map(t => t.id === row.id ? row : t));
   }
 
-  async function run(key: string, operation: () => Promise<void>) {
+  async function run(key: string, operation: () => Promise<void>): Promise<SaveResult> {
     if (pending.current.has(key)) {
-      setError("A change is already in progress. Wait for it to finish.");
-      return;
+      return { ok: false, message: "A change is already in progress. Try again shortly." };
     }
     pending.current.add(key);
     setError("");
     try {
       await operation();
+      return { ok: true };
     } catch (cause) {
-      setError(message(cause, "Could not confirm the change. Refresh to check before retrying."));
+      return {
+        ok: false,
+        message: message(cause, "Save unconfirmed. Check your tasks before retrying to avoid duplicates."),
+      };
     } finally {
       pending.current.delete(key);
     }
   }
 
+  async function listAction(key: string, operation: () => Promise<void>) {
+    const result = await run(key, operation);
+    if (!result.ok) setError(result.message);
+  }
+
   async function toggle(id: string) {
     const task = tasks.find(t => t.id === id);
     if (!task) return;
-    return run(id, async () => {
+    return listAction(id, async () => {
       const now = new Date().toISOString();
       const changes = task.completedAt
         ? { completedAt: null }
@@ -91,27 +101,23 @@ export function useTasks() {
     });
   }
 
-  function edit(input: Task) {
+  async function edit(input: Task): Promise<SaveResult> {
+    const original = tasks.find(t => t.id === input.id);
+    if (!original) return { ok: false, message: "This task is no longer available." };
+
+    const { title, description, priority, dueDate, dueTime } = input;
+    const changes: UpdateTaskInput = {};
+    if (title !== original.title) changes.title = title;
+    if (description !== original.description) changes.description = description;
+    if (priority !== original.priority) changes.priority = priority;
+    if (dueDate !== original.dueDate || dueTime !== original.dueTime) {
+      if (!dueDate && !dueTime) {
+        return { ok: false, message: "Removing an existing deadline is not supported yet." };
+      }
+      changes.dueDate = dueDate;
+      changes.dueTime = dueTime;
+    }
     return run(input.id, async () => {
-      const original = tasks.find(t => t.id === input.id);
-      if (!original) {
-        setError("This task is no longer available.");
-        return;
-      }
-      const { title, description, priority, dueDate, dueTime } = input;
-      const changes: UpdateTaskInput = {};
-      if (title !== original.title) changes.title = title;
-      if (description !== original.description) changes.description = description;
-      if (priority !== original.priority) changes.priority = priority;
-      if (dueDate !== original.dueDate || dueTime !== original.dueTime) {
-        // The current FastAPI PATCH handler ignores an explicit null deadline.
-        if (!dueDate && !dueTime) {
-          setError("Removing deadlines is not supported yet. No changes were sent.");
-          return;
-        }
-        changes.dueDate = dueDate;
-        changes.dueTime = dueTime;
-      }
       if (Object.keys(changes).length) {
         replace(await tasksApi.updateTask(input.id, changes));
       }
@@ -119,7 +125,7 @@ export function useTasks() {
   }
 
   function remove(id: string) {
-    return run(id, async () => {
+    return listAction(id, async () => {
       await tasksApi.deleteTask(id);
       setTasks(previous => previous.filter(t => t.id !== id));
     });

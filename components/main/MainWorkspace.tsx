@@ -5,8 +5,7 @@ import dynamic from "next/dynamic";
 import { useAuth } from "@/components/auth/useAuth";
 import WorkspaceHeader from "./WorkspaceHeader";
 import TaskList from "./TaskList";
-import EditTaskModal from "./EditTaskModal";
-import NewTaskModal from "./NewTaskModal";
+import TaskModal from "./TaskModal";
 import SettingsPanel from "../settings/SettingsPanel";
 import { useTasks } from "@/hooks/useTasks";
 import type { Task } from "@/types/taskType";
@@ -30,7 +29,7 @@ export default function MainWorkspace({ activeCategory }: MainWorkspaceProps) {
 function AccountWorkspace({ activeCategory }: MainWorkspaceProps) {
   const { user } = useAuth();
   const { tasks, loading, error, loadError, retry, create, edit, toggle, remove } = useTasks();
-  const [modalState, setModalState] = useState<{ type: "new" | "edit"; task?: Task } | null>(null);
+  const [modalState, setModalState] = useState<{ type: "new" } | { type: "edit"; task: Task } | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [isScrolled, setIsScrolled] = useState(false);
 
@@ -72,19 +71,13 @@ function AccountWorkspace({ activeCategory }: MainWorkspaceProps) {
             )}
           </div>
 
-          {modalState?.type === "new" && (
-            <NewTaskModal
-              isOpen
-              onClose={() => setModalState(null)}
-              onAddTask={create}
-              nextId={(tasks.length + 1).toString()}
-            />
-          )}
-
-          {modalState?.type === "edit" && modalState.task && (
-            <EditTaskModal
-              task={modalState.task}
-              onSave={edit}
+          {modalState && (
+            <TaskModal
+              key={modalState.type === "new" ? "new" : modalState.task.id}
+              task={modalState.type === "edit" ? modalState.task : undefined}
+              onSave={values => modalState.type === "new"
+                ? create(values)
+                : edit({ ...modalState.task, ...values })}
               onClose={() => setModalState(null)}
             />
           )}
