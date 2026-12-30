@@ -6,12 +6,66 @@ type ApiOptions = RequestInit & {
 
 export class ApiError extends Error {
   readonly status: number;
+  readonly detail: string;
 
-  constructor(status: number, message = `API Error ${status}`) {
-    super(message);
+  constructor(status: number, detail = `API Error ${status}`) {
+    super(`API Error ${status}: ${detail}`);
+
     this.name = "ApiError";
     this.status = status;
+    this.detail = detail;
   }
+}
+
+async function parseApiError(response: Response): Promise<ApiError> {
+  const { status } = response;
+
+  if (status >= 500) {
+    return new ApiError(
+      status,
+      "Something went wrong. Please try again."
+    );
+  }
+
+  const fallbackMessages: Record<number, string> = {
+    400: "Invalid request.",
+    401: "Authentication required.",
+    403: "You do not have permission to perform this action.",
+    404: "The requested resource was not found.",
+    409: "The requested resource already exists.",
+    422: "Please check the submitted information.",
+    429: "Too many requests. Please try again later.",
+  };
+
+  let data: unknown;
+
+  try {
+    data = await response.json();
+  } catch (error) {
+    if (error instanceof SyntaxError) {
+      return new ApiError(
+        status,
+        fallbackMessages[status] ?? "The request failed."
+      );
+    }
+
+    throw error;
+  }
+
+  if (
+    typeof data === "object" &&
+    data !== null &&
+    "detail" in data &&
+    typeof data.detail === "string" &&
+    data.detail.trim()
+  ) {
+    return new ApiError(status, data.detail);
+  }
+
+  return new ApiError(
+    status,
+    fallbackMessages[status] ?? "The request failed."
+  );
 }
 
 
@@ -61,7 +115,7 @@ export async function apiFetch<T = unknown>(
       localStorage.removeItem("user");
       window.location.reload();
     }
-    throw new ApiError(response.status);
+    throw await parseApiError(response);
   }
 
   const text = await response.text();
