@@ -1,92 +1,48 @@
 @import "tailwindcss";
 
-/* ----------------------------------- */
-/* Fonts / Core Variables               */
-/* ----------------------------------- */
-:root {
+@custom-variant dark (&:where(.dark, .dark *));
+@theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-/* ----------------------------------- */
-/* Light Theme Variables                */
-/* ----------------------------------- */
 :root {
-  /* Base */
-  --background: #F9FAFB;        /* keep: excellent neutral */
-  --foreground: #0F172A;        /* slightly deeper than before */
-
-  /* Title */
-  --motion: #312E81;             /* App name color*/
-
-  /* Sidebar */
-  --sidebar-bg: #312E81;        /* indigo-900 (cleaner than 383678) */
-  --sidebar-text: #F8FAFC;      /* near-white, not harsh */
-  --sidebar-hover: #3730A3;     /* indigo-800 */
-
-  /* Accent */
-  --accent: #818CF8;            /* indigo-400, softer but clear */
-
-  /* Actions */
-  --primary: #4F46E5;           /* indigo-600 (modern, confident) */
-
-  /* Supporting UI */
-  --secondary: #94A3B8;         /* slate-500 (better for text & borders) */
+  color-scheme: light;
+  --background: #f9fafb;
+  --surface: #ffffff;
+  --foreground: #0f172a;
+  --motion: #312e81;
+  --sidebar-bg: #312e81;
+  --sidebar-text: #f8fafc;
+  --sidebar-hover: #3730a3;
+  --accent: #a5b4fc;
+  --primary: #4f46e5;
+  --secondary: #52647d;
+  --line: #dce1eb;
 }
-
-/* ----------------------------------- */
-/* Dark Theme Variables (via .dark)    */
-/* ----------------------------------- */
 
 .dark {
-  /* Base */
-  --background: #0e152a95;        /* deep blue-black */
-  --foreground: #E5E7EB;        /* readable but soft */
-
-  /* Title */
-  --motion: #E5E7EB;             /* App name color*/
-
-  /* Sidebar */
-  --sidebar-bg: #0F172A;        /* slate-900 */
-  --sidebar-text: #E5E7EB;
-  --sidebar-hover: #1E293B;     /* slate-800 */
-
-  /* Accent */
-  --accent: #818CF8;            /* same accent = brand consistency */
-
-  /* Actions */
-  --primary: #6366F1;           /* indigo-500 */
-
-  /* Supporting UI */
-  --secondary: #94A3B8;         /* slate-400 */
+  color-scheme: dark;
+  --background: #0e152a;
+  --surface: #172139;
+  --foreground: #e5e7eb;
+  --motion: #e5e7eb;
+  --sidebar-bg: #0a1021;
+  --sidebar-text: #f8fafc;
+  --sidebar-hover: #1e293b;
+  --accent: #a5b4fc;
+  --primary: #5848d9;
+  --secondary: #b0bdd2;
+  --line: #35415a;
 }
 
-
-/* ----------------------------------- */
-/* Apply Colors to Body / HTML          */
-/* ----------------------------------- */
-html,
-body {
-  background-color: var(--background);
+html, body {
+  background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-sans, sans-serif, Arial, Helvetica);
-  transition: background-color 0.3s ease, color 0.3s ease;
+  font-family: var(--font-geist-sans), Arial, sans-serif;
 }
 
-/* Smooth transitions for all elements */
-* {
-  transition: background-color 0.2s ease, color 0.2s ease;
-}
-
-/* Optional: scrollbar styling */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background-color: var(--secondary);
-  border-radius: 4px;
-}
+button:enabled { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+dialog::backdrop { background: rgb(4 9 28 / 55%); }

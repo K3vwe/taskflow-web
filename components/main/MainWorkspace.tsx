@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import dynamic from "next/dynamic";
+import DashboardComingSoon from "../sidebar/DashboardComingSoon";
 import { useAuth } from "@/components/auth/useAuth";
 import WorkspaceHeader from "./WorkspaceHeader";
 import TaskList from "./TaskList";
@@ -15,11 +15,6 @@ interface MainWorkspaceProps {
   className?: string;
 }
 
-const DashboardComingSoon = dynamic(
-  () => import("../sidebar/DashboardComingSoon"),
-  { ssr: false, loading: () => <div>Loading Dashboard...</div> }
-);
-
 export default function MainWorkspace({ activeCategory }: MainWorkspaceProps) {
   const { user } = useAuth();
   if (!user) return null;
@@ -27,7 +22,6 @@ export default function MainWorkspace({ activeCategory }: MainWorkspaceProps) {
 }
 
 function AccountWorkspace({ activeCategory }: MainWorkspaceProps) {
-  const { user } = useAuth();
   const { tasks, loading, error, loadError, retry, create, edit, toggle, remove } = useTasks();
   const [modalState, setModalState] = useState<{ type: "new" } | { type: "edit"; task: Task } | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -39,18 +33,19 @@ function AccountWorkspace({ activeCategory }: MainWorkspaceProps) {
   }, [tasks, searchQuery]);
 
   return (
-    <main className="col-span-12 md:col-span-9 h-full flex flex-col overflow-hidden">
+    <main className="h-full min-w-0 flex flex-col overflow-auto">
       {activeCategory === "Tasks" && (
         <>
           <WorkspaceHeader
-            user={user}
+            query={searchQuery}
+            canCreate={!loading && !loadError}
             isScrolled={isScrolled}
             onAddTaskClick={() => { if (!loading && !loadError) setModalState({ type: "new" }); }}
             onSearchChange={setSearchQuery}
           />
           <div
             onScroll={e => setIsScrolled(e.currentTarget.scrollTop > 0)}
-            className="flex-1 overflow-y-auto px-6 py-4"
+            className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6"
           >
             {error && <p role="alert" className="mb-4">{error}</p>}
             {loadError ? (

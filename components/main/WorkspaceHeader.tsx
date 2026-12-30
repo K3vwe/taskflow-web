@@ -1,94 +1,31 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import type { User } from "@/types/user";
-import { useAuth } from "@/components/auth/useAuth";
+import { Plus, Search } from "lucide-react";
 
-type Props = {
+interface Props {
+  query: string;
+  canCreate: boolean;
   isScrolled: boolean;
   onAddTaskClick: () => void;
   onSearchChange: (value: string) => void;
-  user: User | null;
-};
+}
 
 export default function WorkspaceHeader({
-  isScrolled,
-  onAddTaskClick,
-  onSearchChange,
-  user,
+  query, canCreate, isScrolled, onAddTaskClick, onSearchChange,
 }: Props) {
-  const { user: authUser, openLoginModal } = useAuth();
-  const [loginPrompted, setLoginPrompted] = useState(false);
-  const [pendingSearch, setPendingSearch] = useState(""); // store guest input
-
-  // Apply pending search once user logs in
-  useEffect(() => {
-    if (authUser && pendingSearch) {
-      onSearchChange(pendingSearch);
-      setPendingSearch(""); // clear after applying
-    }
-  }, [authUser, pendingSearch, onSearchChange]);
-
-  const handleAddTask = () => {
-    onAddTaskClick();
-  };
-
-  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
-
-    if (!authUser) {
-      if (!loginPrompted) {
-        openLoginModal?.();
-        setLoginPrompted(true);
-      }
-      setPendingSearch(value); // store guest input
-      return;
-    }
-
-    onSearchChange(value);
-  };
-
   return (
-    <div
-      className={`
-        sticky top-0 z-20 px-6 py-3
-        border-b border-(--secondary)
-        bg-(--background)/90 dark:bg-(--background)/90 backdrop-blur-md
-        transition-colors
-        ${isScrolled ? "shadow-sm" : ""}
-        flex flex-col md:flex-row md:items-center md:justify-between gap-3
-      `}
-    >
-      <h1 className="text-2xl font-bold text-(--motion) inline-block">Motion</h1>
-
-      <div className="flex-1 max-w-md w-full">
-        <input
-          type="text"
-          placeholder="Search tasks…"
-          onChange={handleSearchChange}
-          className="
-            w-full h-10 px-3 rounded-md
-            bg-(--secondary)/10 dark:bg-(--secondary)/30 text-(--foreground)
-            placeholder-(--foreground)/50
-            focus:outline-none focus:ring-2 focus:ring-(--secondary)
-            transition-colors
-          "
-        />
-      </div>
-
-      <div className="shrink-0">
-        <button
-          onClick={handleAddTask}
-          className={`
-            h-10 px-5 rounded-md text-sm font-medium
-            ${authUser ? "bg-(--sidebar-bg) text-(--sidebar-text) hover:brightness-150 cursor-pointer"
-                       : "bg-(--secondary)/50 text-(--foreground)/50 cursor-pointer"}
-            transition-colors
-          `}
-        >
-          + New Task
-        </button>
-      </div>
-    </div>
+    <header className={`z-10 grid shrink-0 grid-cols-[1fr_auto] items-center gap-3 border-b border-(--line) bg-(--surface) px-4 py-4 sm:grid-cols-[auto_1fr_auto] sm:px-6 ${isScrolled ? "shadow-sm" : ""}`}>
+      <h1 className="text-2xl font-semibold tracking-tight">Tasks</h1>
+      <label className="col-span-full row-start-2 flex h-11 min-w-0 items-center gap-2 rounded-lg border border-(--line) bg-(--background) px-3 focus-within:ring-2 focus-within:ring-(--primary) sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:mx-3 sm:max-w-md">
+        <Search size={18} aria-hidden="true" className="shrink-0 text-(--secondary)" />
+        <span className="sr-only">Search tasks</span>
+        <input type="search" value={query} onChange={e => onSearchChange(e.target.value)}
+          placeholder="Search tasks…" className="min-w-0 flex-1 bg-transparent placeholder:text-(--secondary) focus-visible:outline-none" />
+      </label>
+      <button type="button" disabled={!canCreate} onClick={onAddTaskClick}
+        className="flex h-11 items-center justify-center gap-2 rounded-lg bg-(--primary) px-4 text-sm font-semibold text-white enabled:hover:brightness-110 disabled:opacity-60">
+        <Plus size={18} aria-hidden="true" /> New Task
+      </button>
+    </header>
   );
 }

@@ -1,126 +1,75 @@
 "use client";
 
+import type { ReactNode } from "react";
+import { Settings, LayoutDashboard, ClipboardList, ListChecks, X } from "lucide-react";
 import ProfileHeader from "../ProfileHeader";
-import { Settings, LayoutDashboard, ClipboardList } from "lucide-react";
 import AuthTrigger from "../auth/AuthTrigger";
 import { useAuth } from "../auth/useAuth";
 
-interface SidebarProps {
-  activeCategory?: string;
-  onSelect: (category: string) => void;
-  className?: string;
+const sections = [
+  ["Tasks", ClipboardList],
+  ["Dashboard", LayoutDashboard],
+  ["Settings", Settings],
+] as const;
+export type Category = (typeof sections)[number][0];
+
+interface Props {
+  activeCategory: Category;
+  onSelect: (category: Category) => void;
+  onDismiss?: () => void;
 }
 
-export default function Sidebar({ activeCategory, onSelect }: SidebarProps) {
-  const { user, openLoginModal } = useAuth();
-
-  // helper for guest-protected navigation
-  const handleSelect = (category: string) => {
-    if (!user) {
-      openLoginModal?.(); // prompt login/signup
-      return;
-    }
-    onSelect(category);
-  };
-
+export default function Sidebar({ activeCategory, onSelect, onDismiss }: Props) {
+  const { user, loading, openLoginModal } = useAuth();
   return (
-    <aside className="col-span-12 md:col-span-3 h-full flex flex-col bg-(--sidebar-bg) text-(--sidebar-text) transition-colors duration-300">
-      <div className="flex flex-col h-full border-r border-(--secondary)">
-
-        {/* =======================
-           Sticky Profile Header
-        ======================= */}
-        <div className="sticky top-0 z-10 bg-(--sidebar-bg) px-3 py-3 shadow-sm">
-          <ProfileHeader
-            name={user?.fullname || "Guest"}
-            email={user?.email || "Not signed in"}
-            profileImageUrl=""
-          />
-        </div>
-
-        {/* =======================
-           Scrollable Navigation
-        ======================= */}
-        <nav
-          className="flex-1 overflow-y-auto px-3 py-3 space-y-2
-          scrollbar-thin scrollbar-thumb-(--accent)/50 
-          scrollbar-track-(--sidebar-bg) scrollbar-thumb-rounded-md"
-        >
-          <SidebarItem
-            label="Dashboard"
-            icon={<LayoutDashboard size={20} />}
-            active={activeCategory === "Dashboard"}
-            onClick={() => handleSelect("Dashboard")}
-          />
-
-          <SidebarItem
-            label="Tasks"
-            icon={<ClipboardList size={16} />}
-            active={activeCategory === "Tasks"}
-            onClick={() => handleSelect("Tasks")}
-          />
-        </nav>
-
-        {/* =======================
-           Sticky Footer
-        ======================= */}
-        <div className="sticky bottom-0 z-10 bg-(--sidebar-bg) px-3 py-3 border-t border-(--secondary) shadow-sm space-y-2">
-
-          {/* Settings */}
-          <SidebarItem
-            label="Settings"
-            icon={<Settings size={20} />}
-            active={activeCategory === "Settings"}
-            onClick={() => handleSelect("Settings")}
-          />
-
-          {/* Divider */}
-          <div className="border-t border-(--secondary) my-2" />
-
-          {/* Auth Section */}
-          <AuthTrigger SidebarItem={SidebarItem} />
-        </div>
+    <aside className="flex h-full flex-col gap-5 overflow-y-auto bg-(--sidebar-bg) p-4 text-(--sidebar-text)">
+      <div className="flex items-center gap-3 px-1 pt-1">
+        <ListChecks aria-hidden="true" className="text-(--accent)" size={28} />
+        <span className="text-xl font-bold tracking-tight">TaskFlow</span>
+        {onDismiss && (
+          <button type="button" aria-label="Close navigation" onClick={onDismiss}
+            className="ml-auto grid size-11 place-items-center rounded-lg hover:bg-white/10">
+            <X aria-hidden="true" size={20} />
+          </button>
+        )}
+      </div>
+      <nav aria-label="Workspace" className="space-y-1">
+        {sections.map(([name, Icon]) => (
+          <SidebarItem key={name} label={name} icon={<Icon size={19} />}
+            active={!!user && activeCategory === name} disabled={loading}
+            onClick={() => {
+              onDismiss?.();
+              if (user) onSelect(name);
+              else openLoginModal();
+            }} />
+        ))}
+      </nav>
+      <div className="mt-auto space-y-3 border-t border-white/20 pt-4">
+        {loading ? <p role="status">Checking session…</p> : (
+          <>
+            <ProfileHeader name={user?.fullname || "Guest"} email={user?.email || "Signed out"} />
+            <AuthTrigger SidebarItem={SidebarItem} beforeAction={onDismiss} />
+          </>
+        )}
       </div>
     </aside>
   );
 }
 
-/* =======================
-   Sidebar Item Component
-======================= */
-function SidebarItem({
-  label,
-  icon,
-  count,
-  active,
-  onClick,
-}: {
+function SidebarItem({ label, icon, active, disabled, onClick }: {
   label: string;
-  icon: React.ReactNode;
-  count?: number;
+  icon: ReactNode;
   active?: boolean;
-  onClick?: () => void;
+  disabled?: boolean;
+  onClick: () => void;
 }) {
   return (
-    <div
-      onClick={onClick}
-      className={`
-        relative flex items-center gap-3 px-3 py-2 rounded-md cursor-pointer transition-colors
-        ${active ? "bg-(--accent)/30 font-semibold" : "hover:bg-(--sidebar-hover)"}
-      `}
-    >
-      <span className="shrink-0">{icon}</span>
-      <span className="text-sm truncate">{label}</span>
-
-      {count !== undefined && count > 0 && (
-        <span className="ml-auto text-xs bg-(--secondary)/30 px-2 py-0.5 rounded-full">
-          {count}
-        </span>
-      )}
-
-      {active && (
-        <span className="absolute left-0 h-full w-1.5 bg-(--accent) rounded-r-md shadow-md" />
-      )}
-    </div>
+    <button type="button" onClick={onClick} disabled={disabled}
+      aria-current={active ? "page" : undefined}
+      className={`flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm disabled:opacity-60 ${active ? "bg-white/15 font-semibold" : "hover:bg-(--sidebar-hover)"}`}>
+      <span aria-hidden="true">{icon}</span>
+      {label}
+      {active && <span aria-hidden="true" className="ml-auto size-1.5 rounded-full bg-(--accent)" />}
+    </button>
   );
 }
