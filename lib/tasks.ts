@@ -4,8 +4,8 @@ import { adaptTaskFromData } from "@/types/taskAdapter";
 import { apiFetch } from "./api";
 import { toUtcDateTime } from "@/utils/date";
 
-const collection = "/api/v1/tasks";
-const item = (id: string) => `${collection}/${encodeURIComponent(id)}`;
+const collection = "/api/v1/tasks/";
+const item = (id: string) => `${collection}${encodeURIComponent(id)}`;
 
 const priorities = {
   critical: "CRITICAL",
