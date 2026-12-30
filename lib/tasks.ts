@@ -2,6 +2,7 @@ import type { BackendTask } from "@/types/backendTask";
 import type { CreateTaskInput, UpdateTaskInput } from "@/types/taskType";
 import { adaptTaskFromData } from "@/types/taskAdapter";
 import { apiFetch } from "./api";
+import { toUtcDateTime } from "@/utils/date";
 
 const collection = "/api/v1/tasks";
 const item = (id: string) => `${collection}/${encodeURIComponent(id)}`;
@@ -24,13 +25,7 @@ function requestBody(input: TaskChanges): string {
   let dueAt: string | null | undefined;
 
   if (dueDate !== undefined || dueTime !== undefined) {
-    if (dueDate === "" && dueTime === "") {
-      dueAt = null;
-    } else if (dueDate && dueTime) {
-      dueAt = `${dueDate}T${dueTime}`;
-    } else {
-      throw new Error("Provide both a due date and time, or clear both.");
-    }
+    dueAt = toUtcDateTime(dueDate ?? "", dueTime ?? "");
   }
 
   return JSON.stringify({

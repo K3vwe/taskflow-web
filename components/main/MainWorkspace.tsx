@@ -12,6 +12,7 @@ import SettingsPanel from "../settings/SettingsPanel";
 import { adaptTaskFromData } from "@/types/taskAdapter";
 import { Task } from "@/types/taskType";
 import { BackendTask } from "@/types/backendTask";
+import { toUtcDateTime } from "@/utils/date";
 
 interface MainWorkspaceProps {
   activeCategory: string;
@@ -112,7 +113,7 @@ export default function MainWorkspace({ activeCategory }: MainWorkspaceProps) {
           title: task.title,
           description: task.description,
           priority: task.priority.toUpperCase(),
-          due_at: task.dueDate ? `${task.dueDate}T${task.dueTime}` : null,
+          due_at: toUtcDateTime(task.dueDate, task.dueTime),
         }),
       });
       setTasks(prev => [adaptTaskFromData(newTask), ...prev]);
@@ -130,7 +131,7 @@ export default function MainWorkspace({ activeCategory }: MainWorkspaceProps) {
           title: task.title,
           description: task.description,
           priority: task.priority.toUpperCase(),
-          due_at: task.dueDate ? `${task.dueDate}T${task.dueTime}` : null,
+          due_at: toUtcDateTime(task.dueDate, task.dueTime),
         }),
       });
       setTasks(prev => prev.map(t => (t.id === updated.id ? adaptTaskFromData(updated) : t)));

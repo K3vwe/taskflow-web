@@ -1,5 +1,6 @@
 import { Task, TaskPriority, TaskStatus } from "@/types/taskType";
 import { BackendTask } from "@/types/backendTask";
+import { toLocalDateTime } from "@/utils/date";
 
 const priorityMap: Record<NonNullable<BackendTask["priority"]>, TaskPriority> = {
   CRITICAL: "critical",
@@ -15,9 +16,7 @@ const statusMap: Record<BackendTask["status"], TaskStatus> = {
 };
 
 export const adaptTaskFromData = (backendTask: BackendTask): Task => {
-  const dueDateTime = backendTask.due_at
-    ? backendTask.due_at.split("T")
-    : [];
+  const { dueDate, dueTime } = toLocalDateTime(backendTask.due_at);
 
   return {
     id: backendTask.id,
@@ -31,7 +30,7 @@ export const adaptTaskFromData = (backendTask: BackendTask): Task => {
     startedAt: backendTask.started_at || undefined,
     completedAt: backendTask.completed_at || undefined,
 
-    dueDate: dueDateTime[0] || "",
-    dueTime: dueDateTime[1]?.slice(0, 5) || "",
+    dueDate,
+    dueTime,
   };
 };
