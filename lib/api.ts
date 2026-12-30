@@ -1,4 +1,6 @@
 // lib/api.ts
+import { notifySessionExpired } from "./session";
+
 type ApiOptions = RequestInit & {
   auth?: boolean;
   timeoutMs?: number;
@@ -104,19 +106,17 @@ export async function apiFetch<T = unknown>(
   });
 
   if (!response.ok) {
-    // Temporary bridge until AuthProvider handles expiration for every action.
-    if (
-      response.status === 401 &&
-      token &&
-      headers.get("Authorization") === `Bearer ${token}` &&
-      localStorage.getItem("token") === token
-    ) {
-      localStorage.removeItem("token");
-      localStorage.removeItem("user");
-      window.location.reload();
-    }
-    throw await parseApiError(response);
+  if (
+    response.status === 401 &&
+    token &&
+    headers.get("Authorization") === `Bearer ${token}` &&
+    localStorage.getItem("token") === token
+  ) {
+    notifySessionExpired();
   }
+
+  throw await parseApiError(response);
+}
 
   const text = await response.text();
   if (!text.trim()) {

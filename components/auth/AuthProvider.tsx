@@ -3,6 +3,7 @@
 import { createContext, useState, useEffect, ReactNode, useCallback } from "react";
 import AuthModal from "./AuthModal";
 import { User } from "@/types/user";
+import { onSessionExpired } from "@/lib/session";
 
 interface AuthContextType {
   user: User | null;
@@ -54,6 +55,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       localStorage.removeItem("token");
     }
   }, []);
+
+  // Listen for session expiration
+  useEffect(() => {
+  return onSessionExpired(() => {
+    logout();
+  });
+}, [logout]);
 
   const openLoginModal = useCallback(() => setModalOpen(true), []);
   const closeLoginModal = useCallback(() => setModalOpen(false), []);

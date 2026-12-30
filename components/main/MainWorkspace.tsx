@@ -25,7 +25,7 @@ const DashboardComingSoon = dynamic(
 );
 
 export default function MainWorkspace({ activeCategory }: MainWorkspaceProps) {
-  const { user, openLoginModal, logout } = useAuth();
+  const { user, openLoginModal } = useAuth();
 
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loadingTasks, setLoadingTasks] = useState(true);
@@ -45,11 +45,10 @@ export default function MainWorkspace({ activeCategory }: MainWorkspaceProps) {
       setTasks(data.map(adaptTaskFromData));
     } catch (err: unknown) {
       console.error("Failed to load tasks:", err);
-      if (err instanceof Error && err.message.includes("401")) logout();
     } finally {
       setLoadingTasks(false);
     }
-  }, [user, openLoginModal, logout]);
+  }, [user, openLoginModal]);
 
   useEffect(() => {
     loadTasks();
@@ -97,10 +96,9 @@ export default function MainWorkspace({ activeCategory }: MainWorkspaceProps) {
     setTasks(prev => prev.map(t => (t.id === id ? adaptTaskFromData(updated) : t)));
   } catch (err: unknown) {
     console.error("Toggle task failed:", err);
-    if (err instanceof Error && err.message.includes("401")) logout();
     loadTasks(); // fallback
   }
-}, [tasks, logout, loadTasks]);
+}, [tasks, loadTasks]);
 
   // -----------------------------
   // Add/Edit/Delete tasks
