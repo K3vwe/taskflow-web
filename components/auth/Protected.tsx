@@ -4,7 +4,14 @@
 import { useAuth } from "./useAuth";
 
 export default function Protected({ children }: { children: React.ReactNode }) {
-  const { user, loading, openLoginModal } = useAuth();
+  const {
+  user,
+  loading,
+  sessionError,
+  retrySession,
+  logout,
+  openLoginModal,
+} = useAuth();
 
   if (loading) {
     return (
@@ -16,6 +23,41 @@ export default function Protected({ children }: { children: React.ReactNode }) {
       </div>
     );
   }
+
+  if (sessionError) {
+  return (
+    <div className="col-span-12 md:col-span-9 flex flex-col items-center justify-center gap-4 px-6 text-center">
+      <h2 className="text-lg font-semibold text-(--foreground)">
+        Unable to connect
+      </h2>
+
+      <p
+        role="alert"
+        className="text-sm text-(--secondary)"
+      >
+        {sessionError}
+      </p>
+
+      <div className="flex items-center gap-4">
+        <button
+          type="button"
+          onClick={retrySession}
+          className="rounded-md bg-(--primary) px-4 py-2 text-sm text-white hover:bg-(--primary)/90"
+        >
+          Try again
+        </button>
+
+        <button
+          type="button"
+          onClick={logout}
+          className="text-sm text-(--foreground) underline"
+        >
+          Sign out
+        </button>
+      </div>
+    </div>
+  );
+}
 
   if (!user) {
     return (
