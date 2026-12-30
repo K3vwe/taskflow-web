@@ -1,43 +1,78 @@
 // lib/api.ts
-export async function apiFetch<T = any>(
+type ApiOptions = RequestInit & {
+  auth?: boolean;
+  timeoutMs?: number;
+};
+
+export class ApiError extends Error {
+  readonly status: number;
+
+  constructor(status: number, message = `API Error ${status}`) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
+
+export async function apiFetch<T = unknown>(
   endpoint: string,
-  options: RequestInit = {}
+  options: ApiOptions = {}
 ): Promise<T> {
   if (typeof window === "undefined") {
     throw new Error("apiFetch can only be used in the browser");
   }
 
-  const token = localStorage.getItem("token") || "";
+  const base = process.env.NEXT_PUBLIC_API_URL?.trim().replace(/\/+$/, "");
+  if (!base) throw new Error("NEXT_PUBLIC_API_URL is missing");
+  if (!endpoint.startsWith("/") || endpoint.startsWith("//")) {
+    throw new Error("Expected an API path starting with a single slash");
+  }
 
-  const url = `${process.env.NEXT_PUBLIC_API_URL}${endpoint}`;
+  const { auth = true, timeoutMs = 15000, signal, ...init } = options;
+  const headers = new Headers(init.headers);
+  const token = auth ? localStorage.getItem("token") : null;
+
+  if (token && !headers.has("Authorization")) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+  // Existing task callers pass JSON.stringify(payload). Fetch handles
+  // URLSearchParams and FormData content types automatically.
+  if (typeof init.body === "string" && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+
+  const timeout = AbortSignal.timeout(timeoutMs);
+  const response = await fetch(base + endpoint, {
+    ...init,
+    headers,
+    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+  });
+
+  if (!response.ok) {
+    // Temporary bridge until AuthProvider handles expiration for every action.
+    if (
+      response.status === 401 &&
+      token &&
+      headers.get("Authorization") === `Bearer ${token}` &&
+      localStorage.getItem("token") === token
+    ) {
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+      window.location.reload();
+    }
+    throw new ApiError(response.status);
+  }
+
+  const text = await response.text();
+  if (!text.trim()) {
+    if (init.method?.toUpperCase() === "DELETE") return undefined as T;
+    throw new ApiError(response.status, "Expected a JSON response but received an empty body");
+  }
 
   try {
-    const res = await fetch(url, {
-      ...options,
-      headers: {
-        "Content-Type": "application/json",
-        ...(token && { Authorization: `Bearer ${token}` }),
-        ...options.headers,
-      },
-    });
-
-    if (!res.ok) {
-      // 401 = Unauthorized
-      if (res.status === 401) {
-        localStorage.removeItem("token");
-        localStorage.removeItem("user");
-        window.location.reload(); // optional: redirect to login page
-      }
-
-      const text = await res.text();
-      throw new Error(`API Error ${res.status}: ${text}`);
-    }
-
-    // Attempt to parse JSON
-    const data = await res.json().catch(() => ({} as T));
-    return data;
-  } catch (err: any) {
-    console.error("API fetch error:", err);
-    throw err;
+    return JSON.parse(text) as T;
+  } catch {
+    throw new ApiError(response.status, "The API returned invalid JSON");
   }
 }
