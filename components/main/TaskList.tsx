@@ -1,6 +1,7 @@
 "use client";
-
-import { Task } from "@/types/taskType";
+import { useMemo } from "react";
+import type { Task } from "@/types/taskType";
+import { useThemeContext } from "@/context/ThemeContext";
 import SkeletonLoader from "./SkeletonLoader";
 import EmptyState from "./EmptyState";
 import TaskItem from "./TaskItem";
@@ -12,33 +13,45 @@ type Props = {
   onEdit: (task: Task) => void;
   onDelete: (id: string) => void;
 };
-
-export default function TaskList({ tasks, isLoading, onToggle, onEdit, onDelete }: Props) {
+const status = { in_progress: 0, pending: 1, completed: 2 };
+const priority = { critical: 0, high: 1, medium: 2, low: 3 };
+export default function TaskList({ tasks, isLoading, ...actions }: Props) {
+  const {
+    preferences: { sort, direction, completed, density },
+  } = useThemeContext();
+  const visible = useMemo(() => {
+    const sign = direction === "Ascending" ? 1 : -1;
+    const rows = tasks.filter((t) => completed || t.status !== "completed");
+    return rows.sort((a, b) => {
+      const newest = Date.parse(b.createdAt) - Date.parse(a.createdAt);
+      if (sort === "Created") return -sign * newest;
+      if (sort === "Due date") {
+        if (!a.dueDate || !b.dueDate)
+          return Number(!a.dueDate) - Number(!b.dueDate) || newest;
+        return (
+          sign * (a.dueDate + a.dueTime).localeCompare(b.dueDate + b.dueTime) ||
+          newest
+        );
+      }
+      const diff =
+        sort === "Priority"
+          ? priority[a.priority] - priority[b.priority]
+          : status[a.status] - status[b.status];
+      return sign * diff || newest;
+    });
+  }, [tasks, completed, direction, sort]);
   if (isLoading) return <SkeletonLoader />;
-  if (tasks.length === 0) return <EmptyState />;
-
-  // Order for display: in_progress → pending → complete
-  const order = { in_progress: 0, pending: 1, completed: 2 };
-
-  const sortedTasks = [...tasks].sort((a, b) => {
-    // Sort by backend-driven status first
-    const diff = order[a.status] - order[b.status];
-    if (diff !== 0) return diff;
-
-    // Then by recency
-    return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-  });
-
+  if (!tasks.length) return <EmptyState />;
+  if (!visible.length)
+    return (
+      <p role="status">
+        Completed tasks are hidden. Show them in Settings → Tasks.
+      </p>
+    );
   return (
-    <div className="space-y-3">
-      {sortedTasks.map(task => (
-        <TaskItem
-          key={task.id}
-          task={task}
-          onToggle={onToggle} // updates timestamps only
-          onEdit={onEdit}
-          onDelete={onDelete}
-        />
+    <div className={density === "Compact" ? "space-y-1" : "space-y-3"}>
+      {visible.map((task) => (
+        <TaskItem key={task.id} task={task} {...actions} />
       ))}
     </div>
   );
