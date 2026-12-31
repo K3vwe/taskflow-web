@@ -1,22 +1,3 @@
-const taskDateFormatter = new Intl.DateTimeFormat(undefined, {
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-  hour12: true,
-});
-
-export function formatTaskDate(dateString: string): string {
-  const date = new Date(dateString);
-
-  if (Number.isNaN(date.getTime())) {
-    return "Invalid date";
-  }
-
-  return taskDateFormatter.format(date);
-}
-
 export function toLocalDateTime(timestamp: string | null) {
   if (!timestamp) {
     return { dueDate: "", dueTime: "" };
