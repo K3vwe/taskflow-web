@@ -15,7 +15,9 @@
     "typecheck": "tsc --noEmit",
     "audit:prod": "npm audit --omit=dev",
     "check": "npm run lint && npm run typecheck",
-    "verify": "npm run check && npm run build"
+    "verify": "npm run check && npm test && npm run build",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "lucide-react": "^0.562.0",
@@ -32,6 +34,7 @@
     "eslint-config-next": "16.5.3",
     "postcss": "^8.5.35",
     "tailwindcss": "^4.3.5",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^5.1.2"
   }
 }
