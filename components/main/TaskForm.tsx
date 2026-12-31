@@ -5,7 +5,7 @@ import { useId, useRef, useState, type FormEvent } from "react";
 import type { CreateTaskInput, Task, TaskPriority } from "@/types/taskType";
 import type { SaveResult } from "@/hooks/useTasks";
 import { PRIORITY_DOT_CLASSES } from "@/lib/taskPriority";
-import { toUtcDateTime } from "@/utils/date";
+import { validateTaskFields } from "@/utils/taskValidation";
 
 export interface TaskFormProps {
   task?: Task;
@@ -36,25 +36,11 @@ export default function TaskForm({ task, onSave, onClose }: TaskFormProps) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (lock.current) return;
-    const name = title.trim();
-    const invalidTitle = !name
-      ? "Enter a task title."
-      : Array.from(name).length > 255
-        ? "Use at most 255 characters."
-        : "";
-    let invalidDeadline = "";
-    if (!dueDate && task?.dueDate) {
-      invalidDeadline =
-        "You can change an existing deadline, but cannot remove it yet.";
-    } else if (dueDate && !dueTime) {
-      invalidDeadline = "Choose a time or clear the date.";
-    } else if (dueDate) {
-      try {
-        toUtcDateTime(dueDate, dueTime);
-      } catch {
-        invalidDeadline = "Choose a valid local date and time.";
-      }
-    }
+    const {
+      name,
+      titleError: invalidTitle,
+      deadlineError: invalidDeadline,
+    } = validateTaskFields({ title, dueDate, dueTime }, Boolean(task?.dueDate));
     setTitleError(invalidTitle);
     setDeadlineError(invalidDeadline);
     setError("");
