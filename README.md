@@ -1,278 +1,139 @@
+# TaskFlow — Full-Stack Task Manager
 
-# TaskFlow — Full-Stack Containerized Todo Application
+TaskFlow helps people organize tasks, track deadlines and see what needs attention today. This repository contains the web application, built with **Next.js, React, TypeScript and Tailwind CSS**.
 
-A production-minded, full-stack task management application designed to demonstrate how modern containerized applications are developed, tested, secured, deployed, monitored, and scaled in cloud environments.
+I built TaskFlow to practice **Cloud Engineering and DevOps** across the software delivery lifecycle. The project connects everyday application problems, such as recovering from a failed update, with operational concerns like repeatable builds, automated verification and deployment planning.
 
-This repository contains the frontend application built with Next.js, React, and Tailwind CSS.
+**[Quick start](#quick-start) · [Architecture](#architecture) · [Testing](#testing) · [Performance](#performance) · [Delivery and infrastructure](#delivery-and-infrastructure)**
 
-While the user-facing domain is relatively simple, the underlying system emphasizes real-world engineering principles, including separation of concerns, containerization, infrastructure automation, security, and operational visibility.
+## Features
 
-TaskFlow is primarily a Cloud and DevOps engineering project rather than just a CRUD application.
+- **Task management** — Create, edit, start, complete, reopen and delete tasks. Search by title and sort by status, priority, deadline or creation date.
+- **Dashboard** — Track completion progress and review overdue tasks, work due today, upcoming deadlines and tasks without a deadline.
+- **Account access** — Register, sign in and restore a verified session after refreshing the page. Session changes synchronize across browser tabs.
+- **Personalization** — Choose light, dark or system appearance, six accent colors, task spacing, default priority and date and time formats. Preferences are saved per account in the current browser.
+- **Accessibility** — Navigate by keyboard, adjust contrast and motion, and use the optional **N** shortcut to create a task. Status badges combine text, icons and color.
 
----
+## Quick start
 
-## ✨ Features
-
-The frontend's functional scope includes:
-
-### User Experience
-
-- Create, edit, complete, and delete todos.
-- User-specific task management.
-- Responsive interface across mobile, tablet, and desktop devices.
-- Explicit loading, error, and empty states.
-- Dark and light mode support.
-- Optimistic UI updates for responsive interactions.
-
-### Authentication & Authorization
-
-- JWT-based user authentication.
-- User registration and login.
-- Protected application routes.
-- Integration with the FastAPI authentication system.
-- Explicit handling of authentication and authorization failures.
-- User-specific data access enforced by the backend.
-
----
-
-## 🧠 Architecture Overview
-
-TaskFlow follows a multi-repository, containerized architecture in which the frontend, backend, and infrastructure components are independently maintained.
-
-### Frontend
-
-- Next.js and React.
-- Tailwind CSS for responsive styling.
-- REST API integration with the FastAPI backend.
-- Environment-based application configuration.
-- Reusable and maintainable UI components.
-- Containerized using Docker.
-- Independent application builds and deployments.
-
-### Backend
-
-- Python and FastAPI.
-- RESTful API endpoints.
-- Layered architecture with separation of concerns.
-- JWT-based authentication and authorization.
-- Stateless request processing.
-- Containerized using Docker.
-
-### Database
-
-- PostgreSQL for persistent data storage.
-- SQLAlchemy for database interaction.
-- Alembic for database schema migrations.
-- User-specific data ownership and isolation.
-- Persistent Docker storage during local development.
-- Amazon RDS as the target production database.
-
-### System Overview
-
-
-Client (Web Browser)
-        │
-        ▼
-Frontend (Next.js)
-        │
-        │ REST API / JWT
-        ▼
-Backend (FastAPI)
-        │
-        │ SQLAlchemy
-        ▼
-Database (PostgreSQL)
-
-The frontend handles presentation, user interactions, and client-side application state, while the backend manages business logic, authorization, and database operations.
-
----
-
-## 📂 Project Repositories
-| [taskflow-web](https://github.com/K3vwe/taskflow-web) | Frontend application and user experience |
-| [taskflow-api](https://github.com/K3vwe/taskflow-api) | Backend API, authentication, and business logic |
-| [taskflow-infra](https://github.com/K3vwe/taskflow-infra) | Infrastructure, orchestration, and deployment |
-
-This structure promotes separation of concerns, independent development, maintainability, and reproducible application environments.
-
----
-
-## ⚙️ Getting Started
-
-### Prerequisites
-
-- Git
-- Node.js
-- npm
-- Docker and Docker Compose for containerized development
-
-### 1. Clone the Repository
+Use **Node.js 24.x** and **npm 11.x**. Start the [FastAPI backend](https://github.com/K3vwe/taskflow-api) for live authentication and persistent task data. The automated frontend suite can run independently.
 
 ```bash
 git clone https://github.com/K3vwe/taskflow-web.git
 cd taskflow-web
+npm ci
+cp -n .env.example .env.local
 ```
 
-### 2. Install Dependencies
+Set the API origin in `.env.local` to match the backend.
 
-```bash
-npm install
-```
-
-### 3. Configure Environment Variables
-
-Create a `.env.local` file in the root directory:
-
-```env
+```dotenv
 NEXT_PUBLIC_API_URL=http://localhost:8000
 ```
 
-Public frontend environment variables must not contain sensitive credentials or application secrets.
-
-### 4. Start the Development Server
+The client adds the `/api/v1` path. Make sure the backend allows requests from the frontend origin. Public environment variables are included in the client build, so keep secrets out of them.
 
 ```bash
 npm run dev
 ```
 
-The frontend is accessible at:
+Open [localhost:3000](http://localhost:3000). If you change the API origin, restart the development server and rebuild any production preview.
 
-```text
-http://localhost:3000
+## Architecture
+
+TaskFlow separates the web application, API and infrastructure into three repositories. Next.js serves the application shell. Once the page loads, the browser calls FastAPI directly.
+
+```mermaid
+flowchart LR
+    Web[Next.js] -->|HTML, CSS and JavaScript| Browser[Browser]
+    Browser -->|REST requests and bearer token| API[FastAPI]
+    API -->|JSON responses| Browser
+    API <-->|SQLAlchemy| DB[(PostgreSQL)]
 ```
 
-The FastAPI backend must be running for authentication and task management functionality.
+| Repository | Responsibility |
+| --- | --- |
+| [taskflow-web](https://github.com/K3vwe/taskflow-web) | User interface, browser state, API client and frontend tests |
+| [taskflow-api](https://github.com/K3vwe/taskflow-api) | Authentication, authorization, business rules and persistence |
+| [taskflow-infra](https://github.com/K3vwe/taskflow-infra) | Docker Compose, environment configuration and deployment infrastructure |
 
-For instructions on running the complete application stack using Docker Compose, refer to the [infrastructure repository](https://github.com/K3vwe/taskflow-infra).
+### How the frontend handles failures
 
----
+**Task updates.** When a user starts a task, [useTasks](hooks/useTasks.ts) updates the row immediately and keeps a copy of its previous state. If the API rejects the change, the hook restores that task and displays an error. Other tasks remain available while the request is pending.
 
-## 🐳 Containerization
+**Sessions.** The browser stores a bearer token and user record in local storage. On reload, the [authentication provider](components/auth/AuthProvider.tsx) verifies the account with FastAPI. A timeout offers a retry. A 401 for the active token ends the session. FastAPI enforces ownership of each task.
 
-The frontend is containerized using Docker to provide consistent and reproducible application environments.
+**Deadlines.** Users can leave both deadline fields blank or supply a local date and time. The [date utilities](utils/date.ts) convert deadlines to UTC for storage and back to local time for display. Tests cover midnight, leap days and daylight saving transitions.
 
-### Development
+## Testing
 
-- Source code bind mounts.
-- Hot reloading.
-- Development-specific configuration.
-- Docker Compose orchestration.
+Install the browser engines once, then run the complete verification pipeline from a POSIX shell.
 
-### Production
+```bash
+npx playwright install chromium firefox webkit
+npm run verify:full
+```
 
-- Optimized application builds.
-- Versioned Docker images.
-- Immutable application containers.
-- Production-specific configuration.
-- No source code bind mounts.
+| Command | Purpose |
+| --- | --- |
+| `npm run check` | ESLint and TypeScript |
+| `npm test` | Vitest unit and integration tests |
+| `npm run test:coverage` | Coverage report and minimum thresholds |
+| `npm run test:e2e:all` | Playwright browser journeys and axe accessibility scans |
+| `npm run test:e2e:report` | Open the latest browser report |
+| `npm run verify:ci` | Static checks, coverage, production build and production dependency audit |
 
-Container orchestration and full-stack environment configuration are maintained in the infrastructure repository.
+Playwright starts an isolated frontend on port 3100, so the development server can stay on port 3000. Each test gets its own simulated API. This lets the suite reproduce outages, expired sessions and failed updates without touching a live database.
 
----
+### Verification snapshot
 
-## 🔐 Security Design
+The January 1, 2027 local run passed **308 test cases** — 243 Vitest tests and 65 Playwright cases across desktop Chromium, Firefox, WebKit and two mobile emulation profiles.
 
-Security is treated as a layered system rather than a standalone feature.
+| Vitest coverage | Statements | Branches | Functions | Lines |
+| --- | ---: | ---: | ---: | ---: |
+| Required | 95% | 90% | 95% | 95% |
+| Recorded | 98.17% | 96.03% | 98.02% | 98.25% |
 
-The frontend security design includes:
+## Performance
 
-- JWT-based authentication.
-- Protected application routes.
-- Secure handling of authentication tokens.
-- Client-side input validation.
-- Explicit authentication and authorization error handling.
-- Environment-based configuration.
-- No hardcoded or committed secrets.
-- HTTPS communication in production.
+The signed-out production preview scored **100/100 in Lighthouse Performance** on both mobile and desktop in a local run. Results vary with hardware, browser and test conditions.
 
-Backend authorization remains the authoritative mechanism for enforcing user-specific data access.
+Removing an unused font reduced the measured font payload from **51.2 KiB to 28.6 KiB**. A [rendering regression test](tests/integration/tasks/rendering.test.tsx) also verifies that updating one task in a 100-task list avoids reformatting timestamps for the other 99 rows.
 
----
+Run the local benchmark and start the standalone preview with these commands.
 
-## 🚀 CI/CD & Deployment
+```bash
+npm run build
+node scripts/performance.mjs
+sh scripts/preview.sh
+```
 
-The target production architecture uses Amazon ECS with AWS Fargate for container orchestration.
+Open [127.0.0.1:3200](http://127.0.0.1:3200). The [release checklist](docs/frontend-review.md) covers Lighthouse, keyboard navigation, screen readers and manual account checks.
 
-The planned CI/CD pipeline uses GitHub Actions to:
+## Delivery and infrastructure
 
-- Run linting and automated tests.
-- Build and validate the frontend application.
-- Build and version Docker images.
-- Perform container security checks.
-- Publish container images to Amazon ECR.
-- Deploy approved container images to Amazon ECS.
-- Verify deployment health and support rollbacks.
+The [GitHub Actions workflow](.github/workflows/frontend.yml) defines frontend checks for pull requests into `main`, pushes to `main` and manual runs. It installs locked dependencies, runs the CI checks and executes the browser suite. A failed browser run produces a report for troubleshooting.
 
-### Environments
+Next.js generates standalone server output for container packaging. Docker Compose configuration belongs in the infrastructure repository.
 
-- **Development** — Active application development.
-- **Staging** — Integration and pre-production validation.
-- **Production** — Stable, user-facing environment.
+### Planned AWS deployment
 
-Cloud infrastructure, Terraform configurations, networking, monitoring, and deployment orchestration are maintained in `taskflow-infra`.
+| Component | Role |
+| --- | --- |
+| Amazon ECR | Store versioned frontend and API images |
+| Amazon ECS with AWS Fargate | Run the frontend and API as separate services |
+| Amazon RDS for PostgreSQL | Persist account and task data |
+| Terraform | Manage infrastructure and environment configuration |
+| Amazon CloudWatch | Collect logs and metrics and alert on failures |
 
----
+The next delivery phase will extend CI to scan and publish images, verify staging deployments and test rollback to a previous release.
 
-## 🛠️ Tech Stack
+## Known limitations and next steps
 
-| Category | Technology |
-|---|---|
-| Frontend | Next.js, React, Tailwind CSS |
-| Backend | Python, FastAPI |
-| Database | PostgreSQL |
-| Authentication | JWT |
-| Containerization | Docker |
-| Local Orchestration | Docker Compose |
-| Cloud Platform | AWS |
-| Cloud Orchestration | Amazon ECS, AWS Fargate |
-| Container Registry | Amazon ECR |
-| Infrastructure as Code | Terraform |
-| CI/CD | GitHub Actions |
-| Monitoring | Amazon CloudWatch |
+- The API currently ignores a cleared deadline. The edit form allows changing an existing deadline but blocks removal.
+- Dashboard totals reflect the loaded tasks. The API returns up to 100 by default, so larger accounts need pagination and complete summaries.
+- Planned backend work includes a current-user endpoint, session renewal and revocation, and live integration tests against FastAPI and PostgreSQL.
 
----
-
-## 🧭 Design Philosophy
-
-This project intentionally prioritizes:
-
-- Simplicity over unnecessary complexity.
-- Separation of concerns over tightly coupled systems.
-- Explicit behavior over implicit assumptions.
-- Automation over manual processes.
-- Observability over assumptions about system health.
-- Security-conscious application development.
-- Maintainability over feature accumulation.
-- Measured scalability over premature optimization.
-
-The goal is not to build a perfect application, but a realistic system that demonstrates sound engineering practices throughout its lifecycle.
-
----
-
-## 📦 Future Enhancements
-
-- Automated frontend and end-to-end testing.
-- Improved accessibility.
-- Application performance optimization.
-- Real-time task updates.
-- Shared lists and collaborative editing.
-- Fine-grained role-based access control.
-
-Additional functionality will be considered after the core application and deployment objectives have been completed.
-
----
-
-## 📌 Project Purpose
-
-TaskFlow extends beyond application functionality to explore the complete software engineering and delivery lifecycle.
-
-The project provides a practical environment for understanding how full-stack applications are developed, containerized, tested, secured, deployed, monitored, and maintained.
-
-Its primary purpose is to develop practical experience in Cloud Engineering, DevOps, application development, infrastructure automation, and production system operations.
-
-The simplicity of the application domain allows greater emphasis on the engineering decisions and operational practices that support reliable software systems.
-
----
-
-## 📄 License
+## License
 
 MIT License.
