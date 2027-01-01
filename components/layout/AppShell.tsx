@@ -26,6 +26,7 @@ function Shell() {
 
 function Navigation() {
   const [category, setCategory] = useState<Category>("Tasks");
+  const opener = useRef<HTMLButtonElement>(null);
   const drawer = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -42,6 +43,7 @@ function Navigation() {
       <header className="flex shrink-0 items-center gap-3 border-b border-(--line) bg-(--surface) px-3 py-2 lg:hidden">
         <button
           type="button"
+          ref={opener}
           aria-label="Open navigation"
           aria-haspopup="dialog"
           onClick={() => drawer.current?.showModal()}
@@ -58,6 +60,13 @@ function Navigation() {
       <dialog
         ref={drawer}
         aria-label="Navigation"
+        onClose={() => {
+          // A touch interaction can open the dialog without focusing its trigger.
+          const button = opener.current;
+          if (button?.getClientRects().length && !document.querySelector("dialog[open]")) {
+            button.focus({ preventScroll: true });
+          }
+        }}
         className="fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-80 max-w-[90vw] bg-(--sidebar-bg) p-0"
         onClick={(event) => {
           if (event.target === event.currentTarget) event.currentTarget.close();
