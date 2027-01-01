@@ -32,6 +32,7 @@ export const switches = {
   confirmDelete: true,
   relative: false,
   contrast: false,
+  newTaskShortcut: true,
 };
 export type Preferences = typeof switches & {
   [K in keyof typeof options]: (typeof options)[K][number];

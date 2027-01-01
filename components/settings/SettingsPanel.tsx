@@ -94,6 +94,7 @@ export default function SettingsPanel() {
               <>
                 <Row field="motion" label="Motion" />
                 <Row field="contrast" label="Increase contrast" />
+                <Row field="newTaskShortcut" label="Press N to create a task" />
               </>
             )}
             {page === "Account" && <AccountSettings />}
