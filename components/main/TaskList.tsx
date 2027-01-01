@@ -1,5 +1,5 @@
 "use client";
-import { useMemo } from "react";
+import { memo, useLayoutEffect, useMemo, useRef } from "react";
 import type { Task } from "@/types/taskType";
 import { useThemeContext } from "@/context/ThemeContext";
 import SkeletonLoader from "./SkeletonLoader";
@@ -13,12 +13,34 @@ type Props = {
   onEdit: (task: Task) => void;
   onDelete: (id: string) => void;
 };
+const TaskRow = memo(TaskItem);
+
+type Actions = Pick<Props, "onToggle" | "onEdit" | "onDelete">;
+
+// Rows can keep their event handlers while the parent supplies fresh task state.
+function useRowActions(actions: Actions) {
+  const latest = useRef(actions);
+  useLayoutEffect(() => {
+    latest.current = actions;
+  }, [actions]);
+
+  return useMemo<Actions>(
+    () => ({
+      onToggle: (id) => latest.current.onToggle(id),
+      onEdit: (task) => latest.current.onEdit(task),
+      onDelete: (id) => latest.current.onDelete(id),
+    }),
+    [],
+  );
+}
+
 const status = { in_progress: 0, pending: 1, completed: 2 };
 const priority = { critical: 0, high: 1, medium: 2, low: 3 };
 export default function TaskList({ tasks, isLoading, ...actions }: Props) {
   const {
     preferences: { sort, direction, completed, density },
   } = useThemeContext();
+  const rowActions = useRowActions(actions);
   const visible = useMemo(() => {
     const sign = direction === "Ascending" ? 1 : -1;
     const rows = tasks.filter((t) => completed || t.status !== "completed");
@@ -51,7 +73,7 @@ export default function TaskList({ tasks, isLoading, ...actions }: Props) {
   return (
     <div className={density === "Compact" ? "space-y-1" : "space-y-3"}>
       {visible.map((task) => (
-        <TaskItem key={task.id} task={task} {...actions} />
+        <TaskRow key={task.id} task={task} {...rowActions} />
       ))}
     </div>
   );
