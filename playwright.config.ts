@@ -26,7 +26,8 @@ export default defineConfig({
     { name: "mobile-webkit", use: { ...devices["iPhone 13"] } },
   ],
   webServer: {
-    command: "npm run dev -- --hostname 127.0.0.1 --port 3100",
+    command: "sh e2e/start-server.sh",
+    gracefulShutdown: { signal: "SIGTERM", timeout: 10000 },
     url: baseURL,
     timeout: 180000,
     reuseExistingServer: false,
