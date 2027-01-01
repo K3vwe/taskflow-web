@@ -1,59 +1,72 @@
-import { Task, CreateTaskInput, UpdateTaskInput } from "@/types/taskType";
+import type { BackendTask } from "@/types/backendTask";
+import type { CreateTaskInput, UpdateTaskInput } from "@/types/taskType";
+import { adaptTaskFromData } from "@/types/taskAdapter";
 import { apiFetch } from "./api";
+import { toUtcDateTime } from "@/utils/date";
 
+const collection = "/api/v1/tasks/";
+const item = (id: string) => `${collection}${encodeURIComponent(id)}`;
+
+const priorities = {
+  critical: "CRITICAL",
+  high: "HIGH",
+  medium: "MEDIUM",
+  low: "LOW",
+} satisfies Record<CreateTaskInput["priority"], BackendTask["priority"]>;
+
+type TaskChanges = UpdateTaskInput & {
+  startedAt?: string | null;
+  completedAt?: string | null;
+};
+
+// Whitelist writable fields. Omitted PATCH fields stay unchanged.
+function requestBody(input: TaskChanges): string {
+  const { title, description, priority, dueDate, dueTime } = input;
+  let dueAt: string | null | undefined;
+
+  if (dueDate !== undefined || dueTime !== undefined) {
+    dueAt = toUtcDateTime(dueDate ?? "", dueTime ?? "");
+  }
+
+  return JSON.stringify({
+    title,
+    description,
+    priority: priority === undefined ? undefined : priorities[priority],
+    due_at: dueAt,
+    started_at: input.startedAt,
+    completed_at: input.completedAt,
+  });
+}
 export const tasksApi = {
-  // Get all tasks for current user
-  getTasks: async (): Promise<Task[]> => {
-    const response = await apiFetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/tasks/`);
-    if (!response.ok) {
-      throw new Error("Failed to fetch tasks");
-    }
-    return response.json();
+  async getTasks(signal?: AbortSignal) {
+    const rows = await apiFetch<BackendTask[]>(collection, { signal });
+    return rows.map(adaptTaskFromData);
   },
 
-  // Get single task
-  getTask: async (id: string): Promise<Task> => {
-    const response = await apiFetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/tasks/${id}`);
-    if (!response.ok) {
-      throw new Error("Failed to fetch task");
-    }
-    return response.json();
+  async getTask(id: string) {
+    return adaptTaskFromData(await apiFetch<BackendTask>(item(id)));
   },
 
-  // Create new task
-  createTask: async (task: CreateTaskInput): Promise<Task> => {
-    const response = await apiFetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/tasks/`, {
+  async createTask(input: CreateTaskInput) {
+    const { title, description, priority, dueDate, dueTime } = input;
+    const row = await apiFetch<BackendTask>(collection, {
       method: "POST",
-      body: JSON.stringify(task),
+      body: requestBody({ title, description, priority, dueDate, dueTime }),
     });
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.detail || "Failed to create task");
-    }
-    return response.json();
+    return adaptTaskFromData(row);
   },
 
-  // Update task
-  updateTask: async (id: string, updates: UpdateTaskInput): Promise<Task> => {
-    const response = await apiFetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/tasks/${id}`, {
+  async updateTask(id: string, changes: TaskChanges) {
+    const row = await apiFetch<BackendTask>(item(id), {
       method: "PATCH",
-      body: JSON.stringify(updates),
+      body: requestBody(changes),
     });
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.detail || "Failed to update task");
-    }
-    return response.json();
+    return adaptTaskFromData(row);
   },
 
-  // Delete task
-  deleteTask: async (id: string): Promise<void> => {
-    const response = await apiFetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/tasks/${id}`, {
-      method: "DELETE",
-    });
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.detail || "Failed to delete task");
-    }
+
+
+  async deleteTask(id: string): Promise<void> {
+    await apiFetch<void>(item(id), { method: "DELETE" });
   },
 };

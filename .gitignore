@@ -31,7 +31,9 @@ yarn-error.log*
 .pnpm-debug.log*
 
 # env files (can opt-in for committing if needed)
+# Environment variables
 .env*
+!.env.example
 
 # vercel
 .vercel
@@ -43,3 +45,10 @@ next-env.d.ts
 # Editor settings
 .vscode/
 .idea/
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/

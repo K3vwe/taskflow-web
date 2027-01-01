@@ -1,92 +1,152 @@
 @import "tailwindcss";
 
-/* ----------------------------------- */
-/* Fonts / Core Variables               */
-/* ----------------------------------- */
-:root {
+@custom-variant dark (&:where(.dark, .dark *));
+@theme inline {
   --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
 }
 
-/* ----------------------------------- */
-/* Light Theme Variables                */
-/* ----------------------------------- */
 :root {
-  /* Base */
-  --background: #F9FAFB;        /* keep: excellent neutral */
-  --foreground: #0F172A;        /* slightly deeper than before */
-
-  /* Title */
-  --motion: #312E81;             /* App name color*/
-
-  /* Sidebar */
-  --sidebar-bg: #312E81;        /* indigo-900 (cleaner than 383678) */
-  --sidebar-text: #F8FAFC;      /* near-white, not harsh */
-  --sidebar-hover: #3730A3;     /* indigo-800 */
-
-  /* Accent */
-  --accent: #818CF8;            /* indigo-400, softer but clear */
-
-  /* Actions */
-  --primary: #4F46E5;           /* indigo-600 (modern, confident) */
-
-  /* Supporting UI */
-  --secondary: #94A3B8;         /* slate-500 (better for text & borders) */
+  color-scheme: light;
+  --background: #f9fafb;
+  --surface: #ffffff;
+  --foreground: #0f172a;
+  --motion: #312e81;
+  --sidebar-bg: #312e81;
+  --sidebar-text: #f8fafc;
+  --sidebar-hover: #3730a3;
+  --accent: #a5b4fc;
+  --primary: #4f46e5;
+  --secondary: #52647d;
+  --line: #dce1eb;
 }
-
-/* ----------------------------------- */
-/* Dark Theme Variables (via .dark)    */
-/* ----------------------------------- */
 
 .dark {
-  /* Base */
-  --background: #0e152a95;        /* deep blue-black */
-  --foreground: #E5E7EB;        /* readable but soft */
-
-  /* Title */
-  --motion: #E5E7EB;             /* App name color*/
-
-  /* Sidebar */
-  --sidebar-bg: #0F172A;        /* slate-900 */
-  --sidebar-text: #E5E7EB;
-  --sidebar-hover: #1E293B;     /* slate-800 */
-
-  /* Accent */
-  --accent: #818CF8;            /* same accent = brand consistency */
-
-  /* Actions */
-  --primary: #6366F1;           /* indigo-500 */
-
-  /* Supporting UI */
-  --secondary: #94A3B8;         /* slate-400 */
+  color-scheme: dark;
+  --background: #0e152a;
+  --surface: #172139;
+  --foreground: #e5e7eb;
+  --motion: #e5e7eb;
+  --sidebar-bg: #0a1021;
+  --sidebar-text: #f8fafc;
+  --sidebar-hover: #1e293b;
+  --accent: #a5b4fc;
+  --primary: #5848d9;
+  --secondary: #b0bdd2;
+  --line: #35415a;
 }
 
-
-/* ----------------------------------- */
-/* Apply Colors to Body / HTML          */
-/* ----------------------------------- */
 html,
 body {
-  background-color: var(--background);
+  background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-sans, sans-serif, Arial, Helvetica);
-  transition: background-color 0.3s ease, color 0.3s ease;
+  font-family: var(--font-geist-sans), Arial, sans-serif;
 }
 
-/* Smooth transitions for all elements */
-* {
-  transition: background-color 0.2s ease, color 0.2s ease;
+button:enabled {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+dialog::backdrop {
+  background: rgb(4 9 28 / 55%);
 }
 
-/* Optional: scrollbar styling */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+/* Only interactive colors depend on the accent. */
+:root {
+  --danger: #b42318;
+  --success: #11643e;
+  --focus: var(--primary);
 }
-::-webkit-scrollbar-track {
-  background: transparent;
+:root.dark {
+  --danger: #fda4af;
+  --success: #86efac;
+  --focus: var(--accent);
 }
-::-webkit-scrollbar-thumb {
-  background-color: var(--secondary);
-  border-radius: 4px;
+:root[data-accent="Blue"] {
+  --primary: #2563eb;
+  --accent: #93c5fd;
+  --sidebar-bg: #173567;
+  --sidebar-hover: #234b86;
+}
+:root[data-accent="Emerald"] {
+  --primary: #047857;
+  --accent: #6ee7b7;
+  --sidebar-bg: #10473e;
+  --sidebar-hover: #195c50;
+}
+:root[data-accent="Violet"] {
+  --primary: #7c3aed;
+  --accent: #c4b5fd;
+  --sidebar-bg: #432779;
+  --sidebar-hover: #573297;
+}
+:root[data-accent="Orange"] {
+  --primary: #c2410c;
+  --accent: #fdba74;
+  --sidebar-bg: #683318;
+  --sidebar-hover: #854120;
+}
+:root[data-accent="Rose"] {
+  --primary: #be123c;
+  --accent: #fda4af;
+  --sidebar-bg: #6b203e;
+  --sidebar-hover: #86284d;
+}
+:root.dark[data-accent] {
+  --sidebar-bg: color-mix(in srgb, var(--primary) 14%, #070e1d);
+  --sidebar-hover: color-mix(in srgb, var(--primary) 30%, #111829);
+}
+:root[data-size="Small"] {
+  font-size: 93.75%;
+}
+:root[data-size="Large"] {
+  font-size: 112.5%;
+}
+:root[data-contrast="high"] {
+  --secondary: #25354c;
+  --line: #52647d;
+  --foreground: #050912;
+}
+:root.dark[data-contrast="high"] {
+  --secondary: #e2e8f0;
+  --line: #aab9ca;
+  --foreground: #fff;
+}
+[role="alert"],
+[aria-invalid="true"] {
+  color: var(--danger);
+}
+[data-tone="success"] {
+  color: var(--success);
+}
+[data-tone="danger"] {
+  color: var(--danger);
+}
+:focus-visible {
+  outline-color: var(--focus);
+}
+aside :focus-visible,
+dialog[aria-label="Navigation"] :focus-visible {
+  outline-color: var(--accent);
+}
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--primary);
+}
+:root[data-motion="Reduced"] * {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="Full"]) * {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }

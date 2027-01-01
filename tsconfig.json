@@ -13,10 +13,8 @@
     "isolatedModules": true,
     "jsx": "react-jsx",
     "incremental": true,
-    "baseUrl": ".",                       // ensure relative paths resolve from project root
     "paths": {
-      "@/*": ["./*"],
-      "main/*": ["components/main/*"]    // alias for main workspace
+      "@/*": ["./*"]
     },
     "plugins": [
       {
@@ -32,5 +30,5 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts"
   ],
-  "exclude": ["node_modules"]
+  "exclude": ["node_modules", "playwright/.cache"]
 }

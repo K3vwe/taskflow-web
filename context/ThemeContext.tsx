@@ -1,27 +1,18 @@
 "use client";
+import { createContext, useContext, type ReactNode } from "react";
+import { useTheme } from "@/hooks/useTheme";
+import { useAuth } from "@/components/auth/useAuth";
 
-import React, { createContext, useContext } from "react";
-import { useTheme, Theme } from "@/hooks/useTheme";
-
-interface ThemeContextProps {
-  theme: Theme;
-  toggleTheme: () => void;
-}
-
-const ThemeContext = createContext<ThemeContextProps | undefined>(undefined);
-
-export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { theme, toggleTheme } = useTheme();
-
+const ThemeContext = createContext<ReturnType<typeof useTheme> | null>(null);
+export function ThemeProvider({ children }: { children: ReactNode }) {
+  const { user, loading } = useAuth();
+  const value = useTheme(user?.id ?? "guest", loading);
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme }}>
-      {children}
-    </ThemeContext.Provider>
+    <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
   );
-};
-
-export const useThemeContext = () => {
-  const ctx = useContext(ThemeContext);
-  if (!ctx) throw new Error("useThemeContext must be used within ThemeProvider");
-  return ctx;
-};
+}
+export function useThemeContext() {
+  const value = useContext(ThemeContext);
+  if (!value) throw new Error("Missing ThemeProvider");
+  return value;
+}

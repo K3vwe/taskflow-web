@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import LoginForm from "./LoginForm";
 import SignupForm from "./SignupForm";
 
@@ -10,63 +10,45 @@ interface AuthModalProps {
 }
 
 export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
-  const [mode, setMode] = useState<"login" | "signup">("login");
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [signup, setSignup] = useState(false);
 
   useEffect(() => {
-    if (!isOpen) return;
+    const element = dialog.current;
+    if (!isOpen || !element) return;
+    element.showModal();
+    return () => element.close();
+  }, [isOpen]);
 
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        onClose();
-      }
-    };
-
-    window.addEventListener("keydown", handleEsc);
-
-    return () => {
-      window.removeEventListener("keydown", handleEsc);
-    };
-  }, [isOpen, onClose]);
+  useEffect(() => {
+    if (isOpen) dialog.current?.querySelector("input")?.focus();
+  }, [isOpen, signup]);
 
   if (!isOpen) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
-      onClick={onClose}
+    <dialog
+      ref={dialog}
+      aria-label={signup ? "Sign Up" : "Sign In"}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+      className="m-auto max-h-[90dvh] w-[92%] max-w-md overflow-y-auto rounded-xl bg-(--background) p-0 text-(--foreground) shadow-xl backdrop:bg-black/50"
     >
-      <div
-        className="w-full max-w-md rounded-xl bg-(--background) p-6 shadow-xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {mode === "login" ? (
-          <>
-            <LoginForm closeModal={onClose} />
-            <p className="mt-4 text-center text-sm text-(--foreground)">
-              Don’t have an account?{" "}
-              <button
-                className="text-(--primary) font-semibold hover:underline"
-                onClick={() => setMode("signup")}
-              >
-                Sign Up
-              </button>
-            </p>
-          </>
-        ) : (
-          <>
-            <SignupForm closeModal={onClose} />
-            <p className="mt-4 text-center text-sm text-(--foreground)">
-              Already have an account?{" "}
-              <button
-                className="text-(--primary) font-semibold hover:underline"
-                onClick={() => setMode("login")}
-              >
-                Sign In
-              </button>
-            </p>
-          </>
-        )}
+      <div className="p-6">
+        {signup ? <SignupForm closeModal={onClose} /> : <LoginForm closeModal={onClose} />}
+        <p className="mt-4 text-center text-sm">
+          {signup ? "Already have an account?" : "Don’t have an account?"}{" "}
+          <button type="button" className="font-semibold underline"
+            onClick={() => setSignup(previous => !previous)}>
+            {signup ? "Sign In" : "Sign Up"}
+          </button>
+        </p>
       </div>
-    </div>
+    </dialog>
   );
 }

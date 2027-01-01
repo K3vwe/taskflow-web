@@ -1,206 +1,122 @@
 "use client";
 
-import { useState, useEffect, useMemo, useCallback } from "react";
-import dynamic from "next/dynamic";
-import { apiFetch } from "@/lib/api";
+import { useState, useMemo } from "react";
+import Dashboard from "./Dashboard";
 import { useAuth } from "@/components/auth/useAuth";
 import WorkspaceHeader from "./WorkspaceHeader";
 import TaskList from "./TaskList";
-import EditTaskModal from "./EditTaskModal";
-import NewTaskModal from "./NewTaskModal";
+import TaskModal from "./TaskModal";
 import SettingsPanel from "../settings/SettingsPanel";
-import { adaptTaskFromData } from "@/types/taskAdapter";
-import { Task } from "@/types/taskType";
-import { BackendTask } from "@/types/backendTask";
+import { useTasks } from "@/hooks/useTasks";
+import type { Task } from "@/types/taskType";
 
 interface MainWorkspaceProps {
   activeCategory: string;
   className?: string;
 }
 
-const DashboardComingSoon = dynamic(
-  () => import("../sidebar/DashboardComingSoon"),
-  { ssr: false, loading: () => <div>Loading Dashboard...</div> }
-);
-
 export default function MainWorkspace({ activeCategory }: MainWorkspaceProps) {
-  const { user, openLoginModal, logout } = useAuth();
+  const { user } = useAuth();
+  if (!user) return null;
+  return <AccountWorkspace key={user.id} activeCategory={activeCategory} />;
+}
 
-  const [tasks, setTasks] = useState<Task[]>([]);
-  const [loadingTasks, setLoadingTasks] = useState(true);
-  const [modalState, setModalState] = useState<{ type: "new" | "edit"; task?: Task } | null>(null);
+function AccountWorkspace({ activeCategory }: MainWorkspaceProps) {
+  const {
+    tasks,
+    loading,
+    error,
+    loadError,
+    retry,
+    create,
+    edit,
+    toggle,
+    remove,
+  } = useTasks();
+  const [modalState, setModalState] = useState<
+    { type: "new" } | { type: "edit"; task: Task } | null
+  >(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [isScrolled, setIsScrolled] = useState(false);
 
-  // -----------------------------
-  // Load tasks
-  // -----------------------------
-  const loadTasks = useCallback(async () => {
-    if (!user) return openLoginModal();
-
-    setLoadingTasks(true);
-    try {
-      const data = await apiFetch<BackendTask[]>("/api/v1/tasks");
-      setTasks(data.map(adaptTaskFromData));
-    } catch (err: unknown) {
-      console.error("Failed to load tasks:", err);
-      if (err instanceof Error && err.message.includes("401")) logout();
-    } finally {
-      setLoadingTasks(false);
-    }
-  }, [user, openLoginModal, logout]);
-
-  useEffect(() => {
-    loadTasks();
-  }, [loadTasks]);
-
-  // -----------------------------
-  // Toggle task (optimistic + backend)
-  // -----------------------------
-  const handleToggleTask = useCallback(async (id: string) => {
-  const task = tasks.find(t => t.id === id);
-  if (!task) return;
-
-  // Optimistic UI update
-  setTasks(prev =>
-    prev.map(t => {
-      if (t.id !== id) return t;
-
-      if (!t.startedAt) {
-        // Pending → In Progress
-        return { ...t, startedAt: new Date().toISOString(), status: "in_progress" };
-      }
-      if (t.startedAt && !t.completedAt) {
-        // In Progress → Completed
-        return { ...t, completedAt: new Date().toISOString(), status: "completed" };
-      }
-      if (t.completedAt) {
-        // Completed → back to In Progress
-        return { ...t, completedAt: undefined, status: "in_progress" };
-      }
-      return t;
-    })
-  );
-
-  // Prepare payload for backend
-  const payload: any = {};
-  if (!task.startedAt) payload.started_at = new Date().toISOString();
-  else if (task.startedAt && !task.completedAt) payload.completed_at = new Date().toISOString();
-  else if (task.completedAt) payload.completed_at = null; // remove completed
-
-  try {
-    const updated = await apiFetch<BackendTask>(`/api/v1/tasks/${id}`, {
-      method: "PATCH",
-      body: JSON.stringify(payload),
-    });
-    setTasks(prev => prev.map(t => (t.id === id ? adaptTaskFromData(updated) : t)));
-  } catch (err: unknown) {
-    console.error("Toggle task failed:", err);
-    if (err instanceof Error && err.message.includes("401")) logout();
-    loadTasks(); // fallback
-  }
-}, [tasks, logout, loadTasks]);
-
-  // -----------------------------
-  // Add/Edit/Delete tasks
-  // -----------------------------
-  const handleAddTask = useCallback(async (task: Task) => {
-    try {
-      const newTask = await apiFetch<BackendTask>("/api/v1/tasks", {
-        method: "POST",
-        body: JSON.stringify({
-          title: task.title,
-          description: task.description,
-          priority: task.priority.toUpperCase(),
-          due_at: task.dueDate ? `${task.dueDate}T${task.dueTime}` : null,
-        }),
-      });
-      setTasks(prev => [adaptTaskFromData(newTask), ...prev]);
-      setModalState(null);
-    } catch (err: unknown) {
-      console.error("Failed to add task:", err);
-    }
-  }, []);
-
-  const handleEditTask = useCallback(async (task: Task) => {
-    try {
-      const updated = await apiFetch<BackendTask>(`/api/v1/tasks/${task.id}`, {
-        method: "PATCH",
-        body: JSON.stringify({
-          title: task.title,
-          description: task.description,
-          priority: task.priority.toUpperCase(),
-          due_at: task.dueDate ? `${task.dueDate}T${task.dueTime}` : null,
-        }),
-      });
-      setTasks(prev => prev.map(t => (t.id === updated.id ? adaptTaskFromData(updated) : t)));
-      setModalState(null);
-    } catch (err: unknown) {
-      console.error("Failed to edit task:", err);
-    }
-  }, []);
-
-  const handleDeleteTask = useCallback(async (id: string) => {
-    try {
-      await apiFetch(`/api/v1/tasks/${id}`, { method: "DELETE" });
-      setTasks(prev => prev.filter(t => t.id !== id));
-    } catch (err: unknown) {
-      console.error("Failed to delete task:", err);
-    }
-  }, []);
-
-  // -----------------------------
-  // Filtered tasks
-  // -----------------------------
-  const filteredTasks = useMemo(
-    () => tasks.filter(t => t.title.toLowerCase().includes(searchQuery.toLowerCase())),
-    [tasks, searchQuery]
-  );
+  const filteredTasks = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    return query
+      ? tasks.filter((t) => t.title.toLowerCase().includes(query))
+      : tasks;
+  }, [tasks, searchQuery]);
 
   return (
-    <main className="col-span-12 md:col-span-9 h-full flex flex-col overflow-hidden">
+    <div className="h-full min-w-0 flex flex-col overflow-auto">
       {activeCategory === "Tasks" && (
         <>
           <WorkspaceHeader
-            user={user}
+            query={searchQuery}
+            canCreate={!loading && !loadError}
             isScrolled={isScrolled}
-            onAddTaskClick={() => setModalState({ type: "new" })}
+            onAddTaskClick={() => {
+              if (!loading && !loadError) setModalState({ type: "new" });
+            }}
             onSearchChange={setSearchQuery}
           />
           <div
-            onScroll={e => setIsScrolled(e.currentTarget.scrollTop > 0)}
-            className="flex-1 overflow-y-auto px-6 py-4"
+            onScroll={(e) => setIsScrolled(e.currentTarget.scrollTop > 0)}
+            className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6"
           >
-            <TaskList
-              tasks={filteredTasks}
-              isLoading={loadingTasks}
-              onToggle={handleToggleTask}
-              onEdit={task => setModalState({ type: "edit", task })}
-              onDelete={handleDeleteTask}
-            />
+            {error && (
+              <p role="alert" className="mb-4">
+                {error}
+              </p>
+            )}
+            {loadError ? (
+              <div role="alert">
+                <p>{loadError}</p>
+                <button
+                  type="button"
+                  className="mt-2 underline"
+                  onClick={retry}
+                >
+                  Try again
+                </button>
+              </div>
+            ) : searchQuery.trim() && !loading && !filteredTasks.length ? (
+              <p role="status">No tasks match your search.</p>
+            ) : (
+              <TaskList
+                tasks={filteredTasks}
+                isLoading={loading}
+                onToggle={toggle}
+                onEdit={(task) => setModalState({ type: "edit", task })}
+                onDelete={remove}
+              />
+            )}
           </div>
-
-          {modalState?.type === "new" && (
-            <NewTaskModal
-              isOpen
-              onClose={() => setModalState(null)}
-              onAddTask={handleAddTask}
-              nextId={(tasks.length + 1).toString()}
-            />
-          )}
-
-          {modalState?.type === "edit" && modalState.task && (
-            <EditTaskModal
-              task={modalState.task}
-              onSave={handleEditTask}
-              onClose={() => setModalState(null)}
-            />
-          )}
         </>
       )}
 
-      {activeCategory === "Dashboard" && <DashboardComingSoon />}
+      {activeCategory === "Dashboard" && (
+        <Dashboard
+          tasks={tasks}
+          loading={loading}
+          loadError={loadError}
+          retry={retry}
+          onCreate={() => setModalState({ type: "new" })}
+          onEdit={(task) => setModalState({ type: "edit", task })}
+        />
+      )}
       {activeCategory === "Settings" && <SettingsPanel />}
-    </main>
+      {modalState && (
+        <TaskModal
+          key={modalState.type === "new" ? "new" : modalState.task.id}
+          task={modalState.type === "edit" ? modalState.task : undefined}
+          onSave={(values) =>
+            modalState.type === "new"
+              ? create(values)
+              : edit({ ...modalState.task, ...values })
+          }
+          onClose={() => setModalState(null)}
+        />
+      )}
+    </div>
   );
 }

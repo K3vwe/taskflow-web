@@ -1,4 +1,7 @@
-import React from "react";
+"use client";
+
+import Image from "next/image";
+import { useState } from "react";
 
 interface ProfileHeaderProps {
   name: string;
@@ -7,49 +10,27 @@ interface ProfileHeaderProps {
   fallbackInitials?: string;
 }
 
-const ProfileHeader: React.FC<ProfileHeaderProps> = ({
-  name,
-  email,
-  profileImageUrl,
-  fallbackInitials,
-}) => {
-  const initials =
-    fallbackInitials ??
-    name
-      .trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map(word => word[0]?.toUpperCase())
-      .join("");
+export default function ProfileHeader({
+  name, email, profileImageUrl, fallbackInitials,
+}: ProfileHeaderProps) {
+  const [failedUrl, setFailedUrl] = useState("");
+  const initials = fallbackInitials || name.trim().split(/\s+/).slice(0, 2)
+    .map(word => Array.from(word)[0]?.toUpperCase()).join("") || "?";
+  const localImage = profileImageUrl?.startsWith("/") && !profileImageUrl.startsWith("//");
 
   return (
-    <div className="flex items-center gap-3 py-4 px-4 border-b border-gray-200 dark:border-gray-700">
-      {profileImageUrl ? (
-        <img
-          src={profileImageUrl}
-          alt={`${name} profile`}
-          className="w-16 h-16 rounded-full border-2 border-(--foreground) dark:border-(--background) shadow-sm object-cover"
-        />
-      ) : (
-        <div
-          role="img"
-          aria-label={`${name} avatar`}
-          className="w-16 h-16 rounded-full border-2 border-(--foreground) dark:border-(--background) shadow-sm bg-(--sidebar-bg) text-(--sidebar-text) flex items-center justify-center text-base font-semibold"
-        >
-          {initials}
-        </div>
-      )}
-
-      <div className="flex flex-col">
-        <span className="font-semibold text-gray-900 dark:text-gray-100 text-md">
-          {name}
-        </span>
-        <span className="text-sm text-gray-600 dark:text-gray-300">
-          {email}
-        </span>
+    <div className="flex min-w-0 items-center gap-3 px-2">
+      <div aria-hidden="true" className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-full bg-indigo-100 text-sm font-bold text-indigo-950">
+        {profileImageUrl && profileImageUrl !== failedUrl ? (
+          <Image width={44} height={44} alt="" src={profileImageUrl}
+            unoptimized={!localImage} onError={() => setFailedUrl(profileImageUrl)}
+            className="size-full object-cover" />
+        ) : initials}
+      </div>
+      <div className="min-w-0">
+        <p title={name} className="truncate text-sm font-semibold">{name}</p>
+        <p title={email} className="truncate text-xs opacity-85">{email}</p>
       </div>
     </div>
   );
-};
-
-export default ProfileHeader;
+}
