@@ -47,7 +47,7 @@ function AccountWorkspace({ activeCategory }: MainWorkspaceProps) {
   }, [tasks, searchQuery]);
 
   return (
-    <main className="h-full min-w-0 flex flex-col overflow-auto">
+    <div className="h-full min-w-0 flex flex-col overflow-auto">
       {activeCategory === "Tasks" && (
         <>
           <WorkspaceHeader
@@ -117,6 +117,6 @@ function AccountWorkspace({ activeCategory }: MainWorkspaceProps) {
           onClose={() => setModalState(null)}
         />
       )}
-    </main>
+    </div>
   );
 }

@@ -79,13 +79,13 @@ function Navigation() {
         />
       </dialog>
 
-      <div className="min-h-0 min-w-0 flex-1 overflow-auto">
+      <main className="min-h-0 min-w-0 flex-1 overflow-auto">
         <div className="grid h-full min-w-0 grid-cols-1 [&>*]:col-span-full">
           <Protected>
             <MainWorkspace activeCategory={category} />
           </Protected>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

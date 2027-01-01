@@ -56,6 +56,7 @@ async function navigate(page: Page, name: string) {
 test("accessibility of guest and authentication forms", async ({ page }) => {
   await page.goto("/");
   await page.getByText("You're not signed in", { exact: true }).waitFor();
+  await expect(page.getByRole("main")).toHaveCount(1);
   await scan(page, "Guest");
   await button(page, "Sign In / Sign Up").last().click();
   await page.getByRole("dialog", { name: "Sign In" }).waitFor();
@@ -68,6 +69,7 @@ test("accessibility of guest and authentication forms", async ({ page }) => {
 
 test("accessibility of the workspace and navigation", async ({ page }) => {
   await signIn(page);
+  await expect(page.getByRole("main")).toHaveCount(1);
   await scan(page, "Empty tasks");
   await button(page, "New Task").click();
   await button(page, "Create Task").click();
